@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#102e32">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="実習ノート">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>臨床実習ノート</title>
+<style>
+  :root {
+    --bg: #edf4f3;
+    --text: #142d32;
+    --sub: #4f686b;
+    --accent: #086b5e;
+    --accent-dark: #065449;
+    --header-bg: #102e32;
+    --header-text: #ffffff;
+    --border: #d7e4e2;
+    --surface: #ffffff;
+    --task-bg: #fff0d5;
+    --task-ink: #8a5a00;
+    --note-bg: #e8effb;
+    --note-ink: #2f4f86;
+    --sched-bg: #dff3eb;
+    --danger: #b42318;
+    --danger-bg: #fdecea;
+    --radius: 12px;
+    --focus: 0 0 0 3px rgba(8, 107, 94, .35);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .visually-hidden {
+    position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap; margin: -1px; padding: 0; border: 0;
+  }
+
+  /* ---------- header ---------- */
+  .site-header { background: var(--header-bg); color: var(--header-text); }
+  .site-header .inner {
+    max-width: 1060px; margin: 0 auto; height: 69px; padding: 0 20px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .logo {
+    width: 36px; height: 36px; border-radius: 10px; background: var(--accent);
+    display: grid; place-items: center; flex: none;
+  }
+  .site-title { font-size: 18px; font-weight: 700; letter-spacing: .04em; margin: 0; }
+
+  /* ---------- layout ---------- */
+  main { max-width: 1060px; margin: 0 auto; padding: 28px 20px 40px; }
+  .hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+  .hero-date { color: var(--accent); font-weight: 700; font-size: 14px; margin: 0 0 4px; }
+  .hero h2 { font-size: 30px; font-weight: 800; margin: 0; line-height: 1.3; }
+  .hero-lead { color: var(--sub); margin: 4px 0 0; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+    padding: 8px 14px; min-height: 38px; cursor: pointer; font-weight: 600; font-size: 14px;
+    transition: background .15s, border-color .15s;
+  }
+  .btn:hover { background: #f4f9f8; border-color: #bcd3cf; }
+  .btn:focus-visible { outline: none; box-shadow: var(--focus); }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+  .btn-danger { color: var(--danger); border-color: #f1c4bf; }
+  .btn-danger:hover { background: var(--danger-bg); border-color: var(--danger); }
+  .btn-sm { min-height: 32px; padding: 4px 10px; font-size: 13px; }
+  .btn-ghost { border-color: transparent; background: transparent; }
+  .btn-ghost:hover { background: #e6efee; border-color: transparent; }
+
+  /* ---------- filters ---------- */
+  .filters {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin-bottom: 20px;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field > label, .field > .label { font-size: 13px; font-weight: 700; color: var(--sub); }
+  .req { color: var(--danger); font-weight: 700; margin-left: 2px; }
+  input[type="date"], input[type="time"], input[type="text"], select, textarea {
+    border: 1px solid var(--border); border-radius: 8px; background: #fff;
+    padding: 8px 10px; min-height: 40px; width: 100%;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus); }
+  textarea { resize: vertical; min-height: 96px; line-height: 1.6; }
+  .filters .field-date { width: 260px; }
+  .filters .field-dept { width: 240px; }
+  .hint { font-size: 12px; color: var(--sub); }
+
+  /* ---------- suggest ---------- */
+  .suggest-wrap { position: relative; }
+  .suggest {
+    position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px);
+    list-style: none; margin: 0; padding: 4px; background: #fff;
+    border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(16, 46, 50, .12);
+    max-height: 220px; overflow: auto;
+  }
+  .suggest[hidden] { display: none; }
+  .suggest li { padding: 7px 10px; border-radius: 6px; cursor: pointer; }
+  .suggest li[aria-selected="true"], .suggest li:hover { background: var(--sched-bg); }
+
+  /* ---------- cards ---------- */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .span-all { grid-column: 1 / -1; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 20px; min-width: 0;
+  }
+  .card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .card-head h3 { font-size: 17px; margin: 0; }
+  .card-head .sub { color: var(--sub); font-size: 13px; }
+  .card-head .spacer { flex: 1; }
+  .icon { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; flex: none; }
+  .icon-sched { background: var(--sched-bg); color: var(--accent); }
+  .icon-task { background: var(--task-bg); color: var(--task-ink); }
+  .icon-note { background: var(--note-bg); color: var(--note-ink); }
+
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .item {
+    border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+    display: flex; gap: 12px; align-items: flex-start;
+  }
+  .item-body { flex: 1; min-width: 0; }
+  .item-title { font-weight: 700; margin: 0; word-break: break-word; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--sub); font-size: 13px; margin-top: 2px; }
+  .memo { white-space: pre-wrap; word-break: break-word; font-size: 13.5px; margin: 8px 0 0; padding: 8px 10px; background: #f6faf9; border-radius: 8px; }
+  .item-actions { display: flex; flex-direction: column; gap: 6px; flex: none; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 9px; background: var(--sched-bg); color: var(--accent); }
+  .tag-danger { background: var(--danger-bg); color: var(--danger); }
+  .tag-warn { background: var(--task-bg); color: var(--task-ink); }
+  .empty { color: var(--sub); font-size: 14px; padding: 14px; border: 1px dashed var(--border); border-radius: 10px; text-align: center; margin: 0; }
+
+  .time-box {
+    flex: none; width: 74px; text-align: center; border-radius: 8px; background: var(--sched-bg);
+    color: var(--accent); padding: 6px 4px;
+  }
+  .time-box .t { font-size: 19px; font-weight: 800; line-height: 1.2; }
+  .time-box .l { font-size: 11px; font-weight: 700; }
+  .time-box.none .t { font-size: 13px; }
+  .place { font-weight: 700; color: var(--text); }
+
+  .item.overdue { border-color: #f1c4bf; background: #fffafa; }
+  .item.overdue .due { color: var(--danger); font-weight: 700; }
+  .item.done .item-title { text-decoration: line-through; color: var(--sub); }
+
+  details.group { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+  details.group > summary {
+    cursor: pointer; font-weight: 700; font-size: 14px; color: var(--sub); padding: 4px 2px;
+    list-style: none; display: flex; align-items: center; gap: 6px; border-radius: 6px;
+  }
+  details.group > summary::-webkit-details-marker { display: none; }
+  details.group > summary::before { content: "▸"; transition: transform .15s; display: inline-block; }
+  details.group[open] > summary::before { transform: rotate(90deg); }
+  details.group > summary:focus-visible { outline: 2px solid var(--accent); }
+  details.group > .list { margin-top: 8px; }
+  .section-label { font-size: 13px; font-weight: 700; color: var(--sub); margin: 12px 0 6px; }
+  .section-label:first-child { margin-top: 0; }
+
+  /* ---------- calendar ---------- */
+  .cal-nav { display: flex; align-items: center; gap: 6px; }
+  .cal-month { font-weight: 800; font-size: 16px; min-width: 112px; text-align: center; white-space: nowrap; }
+  .card-head h3, .cal-nav .btn { white-space: nowrap; }
+  .cal { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .cal th { font-size: 12px; color: var(--sub); font-weight: 700; padding: 4px 0 6px; }
+  .cal th.sun, .cal .sun .num { color: #b54242; }
+  .cal th.sat, .cal .sat .num { color: #2f5fa8; }
+  .cal td { border: 1px solid var(--border); padding: 0; vertical-align: top; height: 96px; }
+  .cal-cell {
+    display: flex; flex-direction: column; align-items: stretch; gap: 2px;
+    width: 100%; height: 100%; min-height: 96px; padding: 4px 5px; border: 0; background: transparent;
+    text-align: left; cursor: pointer; overflow: hidden;
+  }
+  .cal-cell:hover { background: #f4f9f8; }
+  .cal-cell:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+  .cal-cell.other { background: #f7faf9; }
+  .cal-cell.other .num { opacity: .45; }
+  .cal-cell .num { font-size: 13px; font-weight: 700; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; }
+  .cal-cell.today .num { background: var(--accent); color: #fff !important; }
+  .cal-cell.selected { background: #e4f3ef; box-shadow: inset 0 0 0 2px var(--accent); }
+  .chip {
+    display: block; font-size: 11px; line-height: 1.45; border-radius: 4px; padding: 0 4px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .chip-sched { background: var(--sched-bg); color: #0a4e45; }
+  .chip-task { background: var(--task-bg); color: var(--task-ink); }
+  .chip-task.done { text-decoration: line-through; opacity: .7; }
+  .chip-more { color: var(--sub); }
+  .dots { display: none; gap: 3px; justify-content: center; margin-top: 2px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; }
+  .dot-sched { background: var(--accent); }
+  .dot-task { background: #d08a00; }
+  .dot-note { background: #4a6fb0; }
+  .note-mark { font-size: 11px; color: var(--note-ink); }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--sub); margin-top: 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+
+  /* ---------- footer / status ---------- */
+  .privacy {
+    margin-top: 24px; padding: 12px 16px; border-radius: 10px; background: var(--task-bg);
+    color: #6b4700; font-size: 14px; font-weight: 600;
+  }
+  .storage-note { font-size: 12px; color: var(--sub); margin-top: 8px; }
+  .status {
+    position: sticky; bottom: 12px; margin-top: 14px; min-height: 0;
+  }
+  .status-msg {
+    display: none; padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 14px;
+    box-shadow: 0 6px 20px rgba(16, 46, 50, .15);
+  }
+  .status-msg.show { display: block; }
+  .status-msg.success { background: var(--accent); color: #fff; }
+  .status-msg.error { background: var(--danger); color: #fff; }
+  .status-msg.warn { background: var(--task-bg); color: #6b4700; border: 1px solid #f0d49a; }
+
+  /* ---------- dialog ---------- */
+  dialog {
+    width: min(530px, calc(100vw - 24px)); max-height: calc(100dvh - 24px);
+    border: 0; border-radius: 14px; padding: 0; color: var(--text);
+    box-shadow: 0 20px 60px rgba(16, 46, 50, .3);
+  }
+  dialog::backdrop { background: rgba(16, 46, 50, .45); }
+  .dlg-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: #fff; z-index: 2; }
+  .dlg-head h2 { font-size: 18px; margin: 0; }
+  .dlg-body { padding: 16px 20px; display: grid; gap: 14px; }
+  .dlg-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .dlg-foot { display: flex; gap: 8px; padding: 14px 20px 18px; border-top: 1px solid var(--border); }
+  .dlg-foot .spacer { flex: 1; }
+  .check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--sub); }
+  .check input { width: 16px; height: 16px; accent-color: var(--accent); }
+  .counter { font-size: 12px; color: var(--sub); text-align: right; }
+  .period-box { border: 1px dashed var(--border); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; background: #f8fbfb; }
+
+  /* ---------- day stepper ---------- */
+  .day-stepper { display: flex; gap: 6px; align-items: stretch; }
+  .day-stepper input { flex: 1; min-width: 0; }
+  .btn-icon { min-width: 40px; padding: 0 8px; font-size: 18px; line-height: 1; }
+
+  /* ---------- mobile-only parts (hidden on PC) ---------- */
+  .tabbar, .fab { display: none; }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 860px) {
+    .cal td { height: 80px; }
+    .cal-cell { min-height: 80px; }
+  }
+  @media (max-width: 620px) {
+    .site-header .inner { padding: 0 12px; }
+    main { padding: 18px 12px 32px; }
+    .hero { flex-direction: column; align-items: stretch; }
+    .hero h2 { font-size: 25px; }
+    .hero .btn { width: 100%; min-height: 44px; }
+    .filters { padding: 12px; gap: 10px; }
+    .filters .field-date, .filters .field-dept { width: 100%; flex: 1 1 100%; }
+    .filters .btn { width: 100%; min-height: 44px; }
+    .grid { grid-template-columns: 1fr; gap: 14px; }
+    .card { padding: 14px 12px; }
+    .item { padding: 10px; gap: 10px; }
+    .time-box { width: 62px; }
+    .item-actions .btn { min-height: 36px; }
+    .cal td { height: 54px; }
+    .cal-cell { min-height: 54px; align-items: center; padding: 3px 1px; }
+    .chip, .note-mark { display: none; }
+    .dots { display: flex; }
+    .cal-month { min-width: 96px; font-size: 15px; }
+    .cal-head { flex-wrap: wrap; }
+    .cal-head .spacer { display: none; }
+    .cal-nav { width: 100%; justify-content: space-between; }
+    .dlg-row { grid-template-columns: 1fr; }
+    input[type="date"], input[type="time"], input[type="text"], select, textarea { font-size: 16px; min-height: 44px; }
+    .filters .btn.btn-icon { width: 48px; flex: none; min-height: 44px; }
+
+    /* --- モバイル版：アプリ風レイアウト --- */
+    body {
+      padding-bottom: calc(68px + env(safe-area-inset-bottom));
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .site-header { padding-top: env(safe-area-inset-top); position: sticky; top: 0; z-index: 20; }
+    .site-header .inner { height: 56px; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+    .logo { width: 32px; height: 32px; }
+    .site-title { font-size: 17px; }
+    main { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); padding-bottom: 84px; }
+    .tab-off { display: none !important; }
+    .hero { margin-bottom: 14px; }
+    .hero .btn { display: none; }               /* 追加は右下の＋ボタンから */
+    .filters .btn#todayBtn { min-height: 40px; }
+    .filters .field-dept { margin-top: -2px; }
+
+    .tabbar {
+      display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      background: rgba(255, 255, 255, .97); border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    }
+    .tab {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      height: 60px; border: 0; background: transparent; color: var(--sub); font-size: 11px; font-weight: 700;
+      cursor: pointer; position: relative;
+    }
+    .tab svg { width: 22px; height: 22px; }
+    .tab.active { color: var(--accent); }
+    .tab.active::before {
+      content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent);
+    }
+    .tab:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+    .tab-badge {
+      position: absolute; top: 6px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px;
+      border-radius: 9px; background: var(--danger); color: #fff; font-size: 11px; line-height: 18px; text-align: center;
+    }
+
+    .fab {
+      display: grid; place-items: center; position: fixed; z-index: 41;
+      right: max(16px, env(safe-area-inset-right)); bottom: calc(76px + env(safe-area-inset-bottom));
+      width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--accent); color: #fff;
+      font-size: 30px; line-height: 1; cursor: pointer; box-shadow: 0 6px 18px rgba(8, 107, 94, .4);
+    }
+    .fab:active { transform: scale(.95); }
+    .fab:focus-visible { outline: none; box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--accent); }
+
+    .status {
+      position: fixed; z-index: 42; margin: 0;
+      left: max(12px, env(safe-area-inset-left)); right: 84px; bottom: calc(80px + env(safe-area-inset-bottom));
+    }
+
+    /* 入力画面は下から出るシート */
+    dialog {
+      width: 100vw; max-width: 100vw; margin: auto 0 0 0; border-radius: 18px 18px 0 0;
+      max-height: calc(100dvh - env(safe-area-inset-top) - 24px);
+    }
+    dialog[open] { animation: sheet-up .22s ease-out; }
+    .dlg-head { padding-top: 10px; }
+    .dlg-head::before {
+      content: ""; position: absolute; top: 5px; left: 50%; width: 40px; height: 4px; margin-left: -20px;
+      border-radius: 2px; background: var(--border);
+    }
+    .dlg-foot {
+      position: sticky; bottom: 0; background: #fff; z-index: 2;
+      padding-bottom: calc(14px + env(safe-area-inset-bottom));
+    }
+    .dlg-foot .btn { min-height: 44px; }
+    .dlg-foot .btn-primary { flex: 1; max-width: 160px; }
+  }
+  @keyframes sheet-up { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="inner">
+    <div class="logo" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 20 20"><path d="M7.5 1.5h5v6h6v5h-6v6h-5v-6h-6v-5h6z" fill="#fff"/></svg>
+    </div>
+    <h1 class="site-title">臨床実習ノート</h1>
+  </div>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="page-title" data-tab="home">
+    <div>
+      <p class="hero-date" id="todayLabel"></p>
+      <h2 id="page-title">実習ダッシュボード</h2>
+      <p class="hero-lead">集合、提出、学びをひとつのノートに。</p>
+    </div>
+    <button type="button" class="btn btn-primary" id="addRecordBtn" aria-label="記録を追加する">＋ 記録を追加</button>
+  </section>
+
+  <section class="filters" aria-label="表示条件">
+    <div class="field field-date">
+      <label for="filterDay">実習日</label>
+      <div class="day-stepper">
+        <button type="button" class="btn btn-icon" id="prevDay" aria-label="前の日">‹</button>
+        <input type="date" id="filterDay" required>
+        <button type="button" class="btn btn-icon" id="nextDay" aria-label="次の日">›</button>
+      </div>
+    </div>
+    <div class="field field-dept">
+      <label for="filterDept">診療科</label>
+      <div class="suggest-wrap">
+        <input type="text" id="filterDept" maxlength="60" placeholder="例：循環器内科" autocomplete="off">
+      </div>
+    </div>
+    <button type="button" class="btn" id="todayBtn" aria-label="実習日を今日に戻す">今日を表示</button>
+  </section>
+
+  <div class="grid">
+    <!-- calendar -->
+    <section class="card span-all" aria-labelledby="cal-title" data-tab="calendar">
+      <div class="card-head cal-head">
+        <div class="icon icon-sched" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        </div>
+        <h3 id="cal-title">実習カレンダー</h3>
+        <span class="spacer"></span>
+        <div class="cal-nav">
+          <button type="button" class="btn btn-sm btn-ghost" id="calPrev" aria-label="前の月">‹</button>
+          <span class="cal-month" id="calMonthLabel" aria-live="polite"></span>
+          <button type="button" class="btn btn-sm btn-ghost" id="calNext" aria-label="次の月">›</button>
+          <button type="button" class="btn btn-sm" id="calThisMonth" aria-label="今月を表示">今月</button>
+        </div>
+      </div>
+      <table class="cal" aria-describedby="cal-help">
+        <thead>
+          <tr>
+            <th scope="col" class="sun">日</th><th scope="col">月</th><th scope="col">火</th><th scope="col">水</th>
+            <th scope="col">木</th><th scope="col">金</th><th scope="col" class="sat">土</th>
+          </tr>
+        </thead>
+        <tbody id="calBody"></tbody>
+      </table>
+      <div class="legend" id="cal-help">
+        <span><i class="dot dot-sched"></i>実習予定（集合時間・診療科）</span>
+        <span><i class="dot dot-task"></i>課題の締切</span>
+        <span><i class="dot dot-note"></i>学習メモ</span>
+        <span>日付を押すとその日の情報を表示します</span>
+      </div>
+    </section>
+
+    <!-- schedule -->
+    <section class="card span-all" aria-labelledby="sched-title" data-tab="home calendar">
+      <div class="card-head">
+        <div class="icon icon-sched" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </div>
+        <div>
+          <h3 id="sched-title">実習内容・集合</h3>
+          <div class="sub" id="schedSub"></div>
+        </div>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-sm" id="addScheduleBtn" aria-label="実習予定を追加">＋ 追加</button>
+      </div>
+      <div id="scheduleArea"></div>
+    </section>
+
+    <!-- tasks -->
+    <section class="card" aria-labelledby="task-title" data-tab="home tasks">
+      <div class="card-head">
+        <div class="icon icon-task" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 9l2 2 4-4M8 15h8"/></svg>
+        </div>
+        <h3 id="task-title">課題・提出物</h3>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-sm" id="addTaskBtn" aria-label="課題・提出物を追加">＋ 追加</button>
+      </div>
+      <div id="taskArea"></div>
+    </section>
+
+    <!-- notes -->
+    <section class="card" aria-labelledby="note-title" data-tab="home notes">
+      <div class="card-head">
+        <div class="icon icon-note" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h6"/></svg>
+        </div>
+        <h3 id="note-title">学習・症例メモ</h3>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-sm" id="addNoteBtn" aria-label="学習・症例メモを追加">＋ 追加</button>
+      </div>
+      <div id="noteArea"></div>
+    </section>
+  </div>
+
+  <p class="privacy" role="note">⚠ 症例メモには患者を特定できる情報を入力しないでください。</p>
+  <p class="storage-note">記録はこのブラウザ内（localStorage）に保存されます。別の端末やブラウザとの自動同期は行いません。</p>
+
+  <div class="status">
+    <div id="status" class="status-msg" role="status" aria-live="polite"></div>
+  </div>
+</main>
+
+<!-- モバイル版：下部タブと追加ボタン（PCでは非表示） -->
+<nav class="tabbar" aria-label="画面の切り替え">
+  <button type="button" class="tab" data-go="home">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+    <span>ホーム</span>
+  </button>
+  <button type="button" class="tab" data-go="calendar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+    <span>カレンダー</span>
+  </button>
+  <button type="button" class="tab" data-go="tasks">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 9l2 2 4-4M8 15h8"/></svg>
+    <span>課題</span>
+    <span class="tab-badge" id="taskBadge" hidden></span>
+  </button>
+  <button type="button" class="tab" data-go="notes">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h6"/></svg>
+    <span>メモ</span>
+  </button>
+</nav>
+<button type="button" class="fab" id="fab" aria-label="実習予定を追加">＋</button>
+
+<!-- record dialog -->
+<dialog id="recordDialog" aria-labelledby="dlgTitle">
+  <form id="recordForm" novalidate>
+    <div class="dlg-head">
+      <h2 id="dlgTitle">記録を追加</h2>
+      <button type="button" class="btn btn-sm btn-ghost" id="dlgClose" aria-label="閉じる">✕</button>
+    </div>
+    <div class="dlg-body">
+      <div class="field">
+        <label for="fKind">記録の種類</label>
+        <select id="fKind">
+          <option value="schedule">実習予定</option>
+          <option value="task">課題・提出物</option>
+          <option value="note">学習・症例メモ</option>
+        </select>
+      </div>
+      <div class="dlg-row">
+        <div class="field">
+          <label for="fDay"><span id="fDayLabel">実習日</span><span class="req" aria-hidden="true">*</span></label>
+          <input type="date" id="fDay" required>
+        </div>
+        <div class="field">
+          <label for="fDept">診療科<span class="req" aria-hidden="true">*</span></label>
+          <div class="suggest-wrap">
+            <input type="text" id="fDept" required maxlength="60" autocomplete="off" placeholder="例：消化器内科">
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="fTitle"><span id="fTitleLabel">実習内容</span><span class="req" aria-hidden="true">*</span></label>
+        <input type="text" id="fTitle" required maxlength="150">
+      </div>
+      <div class="dlg-row schedule-only">
+        <div class="field">
+          <label for="fTime">集合時間</label>
+          <input type="time" id="fTime">
+        </div>
+        <div class="field">
+          <label for="fPlace">集合場所</label>
+          <input type="text" id="fPlace" maxlength="100" placeholder="例：3階 医局前">
+        </div>
+      </div>
+      <div class="period-box schedule-only new-only">
+        <div class="field">
+          <label for="fEndDay">終了日（任意：同じ予定を期間でまとめて登録）</label>
+          <input type="date" id="fEndDay">
+        </div>
+        <label class="check"><input type="checkbox" id="fSkipWeekend" checked> 土日を除く</label>
+        <span class="hint">例：内科ローテーション 2週間分の集合時間・場所を一度に登録できます（最大120日）。</span>
+      </div>
+      <div class="field">
+        <label for="fMemo">メモ</label>
+        <textarea id="fMemo" maxlength="2000" rows="4" aria-describedby="memoCount"></textarea>
+        <div class="counter" id="memoCount">0 / 2000</div>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn btn-danger" id="dlgDelete" aria-label="この記録を削除">削除</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="dlgCancel">キャンセル</button>
+      <button type="submit" class="btn btn-primary">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+'use strict';
+
+/* =========================================================
+ * 定数
+ * ========================================================= */
+const STORAGE_KEY = 'clinical-practice-records-v1';
+const TZ = 'Asia/Tokyo';
+const KINDS = {
+  schedule: { label: '実習予定', dayLabel: '実習日', titleLabel: '実習内容' },
+  task: { label: '課題・提出物', dayLabel: '締切日', titleLabel: '課題・提出物の名前' },
+  note: { label: '学習・症例メモ', dayLabel: '記録日', titleLabel: '症例・学習項目' },
+};
+const LIMITS = { dept: 60, title: 150, place: 100, memo: 2000 };
+const MAX_PERIOD_DAYS = 120;
+const MSG = {
+  saved: '記録を保存しました。',
+  deleted: '記録を削除しました。',
+  done: '課題を完了にしました。',
+  undone: '課題を未完了に戻しました。',
+  loadFailed: '保存済みの記録を読み込めませんでした。',
+  saveFailed: '保存できませんでした。ブラウザの保存設定や空き容量を確認してください。',
+};
+
+/* =========================================================
+ * 日付ユーティリティ（日本時間基準・YYYY-MM-DD）
+ * ========================================================= */
+const DateUtil = {
+  today() {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+    }).formatToParts(new Date());
+    const get = (t) => parts.find((p) => p.type === t).value;
+    return `${get('year')}-${get('month')}-${get('day')}`;
+  },
+  parse(s) {
+    const [y, m, d] = s.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d));
+  },
+  fmt(date) { return date.toISOString().slice(0, 10); },
+  isValid(s) {
+    return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && DateUtil.fmt(DateUtil.parse(s)) === s;
+  },
+  addDays(s, n) {
+    const d = DateUtil.parse(s);
+    d.setUTCDate(d.getUTCDate() + n);
+    return DateUtil.fmt(d);
+  },
+  dow(s) { return DateUtil.parse(s).getUTCDay(); },
+  ja(s, opts) { return new Intl.DateTimeFormat('ja-JP', { timeZone: 'UTC', ...opts }).format(DateUtil.parse(s)); },
+  long(s) { return DateUtil.ja(s, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' }); },
+  short(s) { return DateUtil.ja(s, { month: 'numeric', day: 'numeric', weekday: 'short' }); },
+  diffDays(a, b) { return Math.round((DateUtil.parse(b) - DateUtil.parse(a)) / 86400000); },
+};
+
+const normalize = (s) => String(s ?? '').normalize('NFKC').trim().toLowerCase();
+const newId = () => (crypto.randomUUID ? crypto.randomUUID()
+  : 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2));
+
+/* =========================================================
+ * データ保存（localStorage）
+ * ========================================================= */
+function sanitizeRecord(r) {
+  if (!r || typeof r !== 'object' || !KINDS[r.kind] || !DateUtil.isValid(r.day)) return null;
+  const str = (v, max) => (typeof v === 'string' ? v : '').slice(0, max);
+  return {
+    id: typeof r.id === 'string' && r.id ? r.id : newId(),
+    kind: r.kind,
+    day: r.day,
+    dept: str(r.dept, LIMITS.dept),
+    title: str(r.title, LIMITS.title),
+    time: typeof r.time === 'string' && /^\d{2}:\d{2}$/.test(r.time) ? r.time : '',
+    place: str(r.place, LIMITS.place),
+    memo: str(r.memo, LIMITS.memo),
+    done: r.done === true,
+  };
+}
+
+const Store = {
+  load() {
+    let raw = null;
+    try {
+      raw = localStorage.getItem(STORAGE_KEY);
+      if (raw === null) return { records: [], ok: true };
+      const data = JSON.parse(raw);
+      if (!Array.isArray(data)) throw new Error('保存データが配列ではありません');
+      return { records: data.map(sanitizeRecord).filter(Boolean), ok: true };
+    } catch (err) {
+      console.error(err);
+      // 壊れたデータを上書きで失わないよう退避しておく
+      try { if (raw !== null) localStorage.setItem(`${STORAGE_KEY}-broken-${Date.now()}`, raw); } catch (_) { /* noop */ }
+      return { records: [], ok: false };
+    }
+  },
+  save(records) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      return true;
+    } catch (err) {
+      console.error(err);
+      return false;
+    }
+  },
+};
+
+/* =========================================================
+ * アプリ状態
+ * ========================================================= */
+const state = {
+  records: [],
+  today: DateUtil.today(),
+  day: DateUtil.today(),
+  dept: '',
+  calMonth: DateUtil.today().slice(0, 7), // YYYY-MM
+  tab: 'home', // モバイル版で表示中のタブ
+};
+
+/* 保存→成功時のみ内部データ更新→再描画→通知 */
+function commit(next, message) {
+  if (!Store.save(next)) {
+    setStatus(MSG.saveFailed, 'error');
+    return false;
+  }
+  state.records = next;
+  renderAll();
+  setStatus(message, 'success');
+  return true;
+}
+
+/* =========================================================
+ * 表示ロジック（データの抽出・分類）
+ * ========================================================= */
+const matchDept = (r, q) => !q || normalize(r.dept).includes(q);
+const byTime = (a, b) => {
+  if (a.time && !b.time) return -1;
+  if (!a.time && b.time) return 1;
+  return a.time.localeCompare(b.time) || a.title.localeCompare(b.title, 'ja');
+};
+const byDayAsc = (a, b) => a.day.localeCompare(b.day) || a.title.localeCompare(b.title, 'ja');
+const byDayDesc = (a, b) => b.day.localeCompare(a.day) || a.title.localeCompare(b.title, 'ja');
+
+const Query = {
+  schedules(records, day, q) {
+    return records.filter((r) => r.kind === 'schedule' && r.day === day && matchDept(r, q)).sort(byTime);
+  },
+  tasks(records, day, q) {
+    const list = records.filter((r) => r.kind === 'task' && matchDept(r, q));
+    return {
+      current: list.filter((r) => !r.done && r.day <= day).sort(byDayAsc),
+      upcoming: list.filter((r) => !r.done && r.day > day).sort(byDayAsc),
+      done: list.filter((r) => r.done).sort(byDayAsc),
+    };
+  },
+  notes(records, day, q) {
+    const notes = records.filter((r) => r.kind === 'note' && matchDept(r, q));
+    const past = notes.filter((r) => r.day <= day).sort(byDayDesc);
+    const future = notes.filter((r) => r.day > day).sort(byDayAsc);
+    const sameDay = past.filter((r) => r.day === day);
+    const rest = past.filter((r) => r.day !== day);
+    let related, others;
+    if (q) {
+      // 診療科フィルター指定時：該当する記録をそのまま表示
+      related = rest;
+      others = [];
+    } else {
+      // 選択日の実習予定の診療科と同じ記録を関連として表示
+      const depts = new Set(Query.schedules(records, day, '').map((r) => normalize(r.dept)).filter(Boolean));
+      related = rest.filter((r) => depts.has(normalize(r.dept)));
+      others = rest.filter((r) => !depts.has(normalize(r.dept)));
+    }
+    return { sameDay, related, others, future };
+  },
+  depts(records) {
+    const seen = new Map();
+    for (const r of records) {
+      const d = r.dept.trim();
+      if (d && !seen.has(normalize(d))) seen.set(normalize(d), d);
+    }
+    return [...seen.values()].sort((a, b) => a.localeCompare(b, 'ja'));
+  },
+  byDay(records, q) {
+    const map = new Map();
+    for (const r of records) {
+      if (!matchDept(r, q)) continue;
+      if (!map.has(r.day)) map.set(r.day, { schedule: [], task: [], note: [] });
+      map.get(r.day)[r.kind].push(r);
+    }
+    for (const v of map.values()) { v.schedule.sort(byTime); v.task.sort(byDayAsc); }
+    return map;
+  },
+};
+
+/* =========================================================
+ * DOM ヘルパー（ユーザー入力は必ず textContent で挿入）
+ * ========================================================= */
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') node.className = v;
+    else if (k === 'text') node.textContent = v;
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of children.flat()) {
+    if (c == null || c === false) continue;
+    node.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return node;
+}
+const $ = (id) => document.getElementById(id);
+
+/* =========================================================
+ * 描画
+ * ========================================================= */
+function renderAll() {
+  $('todayLabel').textContent = `今日 ${DateUtil.long(state.today)}`;
+  $('filterDay').value = state.day;
+  renderCalendar();
+  renderSchedules();
+  renderTasks();
+  renderNotes();
+  renderTaskBadge();
+}
+
+/* モバイル版：課題タブに「今日までに締切の未完了課題」の件数を表示 */
+function renderTaskBadge() {
+  const n = state.records.filter((r) => r.kind === 'task' && !r.done && r.day <= state.today).length;
+  const badge = $('taskBadge');
+  badge.hidden = n === 0;
+  badge.textContent = n > 99 ? '99+' : String(n);
+  badge.closest('.tab').setAttribute('aria-label', n ? `課題（今日までの未完了 ${n}件）` : '課題');
+}
+
+function emptyMsg(text) { return el('p', { class: 'empty', text }); }
+
+function editButton(r) {
+  return el('button', {
+    type: 'button', class: 'btn btn-sm', text: '編集',
+    'aria-label': `「${r.title}」を編集`, onclick: () => Modal.open({ record: r }),
+  });
+}
+
+function memoBlock(r) { return r.memo ? el('p', { class: 'memo', text: r.memo }) : null; }
+
+function renderSchedules() {
+  const area = $('scheduleArea');
+  const q = normalize(state.dept);
+  const list = Query.schedules(state.records, state.day, q);
+  $('schedSub').textContent = `${DateUtil.long(state.day)}${state.day === state.today ? '（今日）' : ''}${q ? `・「${state.dept.trim()}」で絞り込み中` : ''}`;
+  area.replaceChildren(
+    list.length
+      ? el('ul', { class: 'list' }, list.map((r) => el('li', { class: 'item' },
+          el('div', { class: `time-box${r.time ? '' : ' none'}` },
+            el('div', { class: 'l', text: '集合' }),
+            el('div', { class: 't', text: r.time || '未定' })),
+          el('div', { class: 'item-body' },
+            el('p', { class: 'item-title', text: r.title }),
+            el('div', { class: 'meta' },
+              el('span', { class: 'tag', text: r.dept }),
+              el('span', { text: `📅 ${DateUtil.short(r.day)}` }),
+              el('span', {}, '📍 ', el('span', { class: 'place', text: r.place || '集合場所 未登録' }))),
+            memoBlock(r)),
+          el('div', { class: 'item-actions' }, editButton(r)))))
+      : emptyMsg('この日の実習予定はありません。'),
+  );
+}
+
+function taskItem(r) {
+  const overdue = !r.done && r.day < state.today;
+  const dueToday = !r.done && r.day === state.today;
+  const left = DateUtil.diffDays(state.today, r.day);
+  return el('li', { class: `item${overdue ? ' overdue' : ''}${r.done ? ' done' : ''}` },
+    el('div', { class: 'item-body' },
+      el('p', { class: 'item-title', text: r.title }),
+      el('div', { class: 'meta' },
+        el('span', { class: 'tag', text: r.dept }),
+        el('span', { class: 'due', text: `締切 ${DateUtil.short(r.day)}` }),
+        overdue ? el('span', { class: 'tag tag-danger', text: '期限超過' }) : null,
+        dueToday ? el('span', { class: 'tag tag-warn', text: '今日締切' }) : null,
+        !r.done && left > 0 && left <= 3 ? el('span', { class: 'tag tag-warn', text: `あと${left}日` }) : null,
+        r.done ? el('span', { text: '✓ 完了' }) : null),
+      memoBlock(r)),
+    el('div', { class: 'item-actions' },
+      el('button', {
+        type: 'button', class: `btn btn-sm${r.done ? '' : ' btn-primary'}`,
+        text: r.done ? '未完了に戻す' : '完了にする',
+        'aria-label': `「${r.title}」を${r.done ? '未完了に戻す' : '完了にする'}`,
+        onclick: () => toggleTask(r.id),
+      }),
+      editButton(r)));
+}
+
+function group(label, items, renderItem, open = false) {
+  if (!items.length) return null;
+  return el('details', { class: 'group', open },
+    el('summary', {}, `${label}（${items.length}件）`),
+    el('ul', { class: 'list' }, items.map(renderItem)));
+}
+
+function renderTasks() {
+  const { current, upcoming, done } = Query.tasks(state.records, state.day, normalize(state.dept));
+  $('taskArea').replaceChildren(...[
+    current.length
+      ? el('ul', { class: 'list' }, current.map(taskItem))
+      : emptyMsg('選択日までに締切の未完了課題はありません。'),
+    group('今後の締切', upcoming, taskItem),
+    group('完了済み', done, taskItem),
+  ].filter(Boolean));
+}
+
+function noteItem(r) {
+  return el('li', { class: 'item' },
+    el('div', { class: 'item-body' },
+      el('p', { class: 'item-title', text: r.title }),
+      el('div', { class: 'meta' },
+        el('span', { class: 'tag', text: r.dept }),
+        el('span', { text: `記録日 ${DateUtil.short(r.day)}` })),
+      memoBlock(r)),
+    el('div', { class: 'item-actions' }, editButton(r)));
+}
+
+function renderNotes() {
+  const q = normalize(state.dept);
+  const { sameDay, related, others, future } = Query.notes(state.records, state.day, q);
+  const area = $('noteArea');
+  const blocks = [];
+  if (sameDay.length) {
+    blocks.push(el('p', { class: 'section-label', text: `${DateUtil.short(state.day)} の記録` }),
+      el('ul', { class: 'list' }, sameDay.map(noteItem)));
+  }
+  if (related.length) {
+    blocks.push(el('p', { class: 'section-label', text: q ? `「${state.dept.trim()}」の過去の記録` : 'この日の診療科の過去の記録' }),
+      el('ul', { class: 'list' }, related.map(noteItem)));
+  }
+  if (!sameDay.length && !related.length) blocks.push(emptyMsg('学習メモはありません。'));
+  blocks.push(group('その他の学習メモ', others, noteItem));
+  blocks.push(group('選択日より後の学習メモ', future, noteItem));
+  area.replaceChildren(...blocks.filter(Boolean));
+}
+
+function renderCalendar() {
+  const [y, m] = state.calMonth.split('-').map(Number);
+  $('calMonthLabel').textContent = `${y}年${m}月`;
+  const first = `${state.calMonth}-01`;
+  const start = DateUtil.addDays(first, -DateUtil.dow(first));
+  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const weeks = Math.ceil((DateUtil.dow(first) + daysInMonth) / 7);
+  const map = Query.byDay(state.records, normalize(state.dept));
+  const rows = [];
+  for (let w = 0; w < weeks; w++) {
+    const cells = [];
+    for (let i = 0; i < 7; i++) {
+      const day = DateUtil.addDays(start, w * 7 + i);
+      const info = map.get(day) || { schedule: [], task: [], note: [] };
+      const classes = ['cal-cell'];
+      if (day.slice(0, 7) !== state.calMonth) classes.push('other');
+      if (day === state.today) classes.push('today');
+      if (day === state.day) classes.push('selected');
+      const MAX = 2;
+      const chips = [];
+      info.schedule.slice(0, MAX).forEach((r) => {
+        chips.push(el('span', { class: 'chip chip-sched', title: `${r.time || '時間未定'} ${r.dept} ${r.title}${r.place ? ' @' + r.place : ''}`,
+          text: `${r.time || '--:--'} ${r.dept}` }));
+      });
+      if (info.schedule.length > MAX) chips.push(el('span', { class: 'chip chip-more', text: `+${info.schedule.length - MAX}件` }));
+      info.task.slice(0, 1).forEach((r) => {
+        chips.push(el('span', { class: `chip chip-task${r.done ? ' done' : ''}`, title: `締切: ${r.title}`, text: `締 ${r.title}` }));
+      });
+      if (info.task.length > 1) chips.push(el('span', { class: 'chip chip-more', text: `締切 +${info.task.length - 1}` }));
+      if (info.note.length) chips.push(el('span', { class: 'note-mark', text: `✎ メモ${info.note.length}` }));
+      const dots = el('span', { class: 'dots', 'aria-hidden': 'true' },
+        info.schedule.length ? el('i', { class: 'dot dot-sched' }) : null,
+        info.task.some((t) => !t.done) ? el('i', { class: 'dot dot-task' }) : null,
+        info.note.length ? el('i', { class: 'dot dot-note' }) : null);
+      const summary = [
+        info.schedule.length ? `実習予定${info.schedule.length}件` : '',
+        info.task.length ? `締切${info.task.length}件` : '',
+        info.note.length ? `学習メモ${info.note.length}件` : '',
+      ].filter(Boolean).join('、') || '記録なし';
+      const dw = DateUtil.dow(day);
+      cells.push(el('td', { class: dw === 0 ? 'sun' : dw === 6 ? 'sat' : null },
+        el('button', {
+          type: 'button', class: classes.join(' '),
+          'aria-label': `${DateUtil.long(day)}、${summary}`,
+          'aria-pressed': day === state.day ? 'true' : 'false',
+          'data-day': day,
+          onclick: () => setDay(day),
+        }, el('span', { class: 'num', text: String(Number(day.slice(8))) }), chips, dots)));
+    }
+    rows.push(el('tr', {}, cells));
+  }
+  $('calBody').replaceChildren(...rows);
+}
+
+/* =========================================================
+ * ステータス表示
+ * ========================================================= */
+let statusTimer = null;
+function setStatus(text, type = 'success') {
+  const box = $('status');
+  box.textContent = text;
+  box.className = `status-msg show ${type}`;
+  clearTimeout(statusTimer);
+  if (type === 'success') statusTimer = setTimeout(() => { box.className = 'status-msg'; box.textContent = ''; }, 4000);
+}
+
+/* =========================================================
+ * 操作
+ * ========================================================= */
+function setDay(day, { syncMonth = true } = {}) {
+  if (!DateUtil.isValid(day)) return;
+  state.day = day;
+  if (syncMonth) state.calMonth = day.slice(0, 7);
+  renderAll();
+}
+
+function toggleTask(id) {
+  const target = state.records.find((r) => r.id === id);
+  if (!target) return;
+  const willBeDone = !target.done;
+  const next = state.records.map((r) => (r.id === id ? { ...r, done: willBeDone } : r));
+  commit(next, willBeDone ? MSG.done : MSG.undone);
+}
+
+function shiftMonth(n) {
+  const [y, m] = state.calMonth.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + n, 1));
+  state.calMonth = DateUtil.fmt(d).slice(0, 7);
+  renderCalendar();
+}
+
+/* =========================================================
+ * モバイル版：タブ切り替え・スワイプ
+ * ========================================================= */
+const TABS = ['home', 'calendar', 'tasks', 'notes'];
+const TAB_KIND = { home: 'schedule', calendar: 'schedule', tasks: 'task', notes: 'note' };
+
+function setTab(tab, { scroll = true } = {}) {
+  if (!TABS.includes(tab)) tab = 'home';
+  state.tab = tab;
+  document.querySelectorAll('[data-tab]').forEach((n) => {
+    n.classList.toggle('tab-off', !n.dataset.tab.split(' ').includes(tab));
+  });
+  document.querySelectorAll('.tab').forEach((b) => {
+    const on = b.dataset.go === tab;
+    b.classList.toggle('active', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  $('fab').setAttribute('aria-label', `${KINDS[TAB_KIND[tab]].label}を追加`);
+  history.replaceState(null, '', tab === 'home' ? location.pathname + location.search : `#${tab}`);
+  if (scroll) window.scrollTo({ top: 0 });
+}
+
+function attachSwipe(target, onSwipe) {
+  let x0 = 0, y0 = 0, t0 = 0;
+  target.addEventListener('touchstart', (e) => {
+    const t = e.changedTouches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now();
+  }, { passive: true });
+  target.addEventListener('touchend', (e) => {
+    const t = e.changedTouches[0];
+    const dx = t.clientX - x0, dy = t.clientY - y0;
+    if (Date.now() - t0 < 600 && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) onSwipe(dx < 0 ? 1 : -1);
+  }, { passive: true });
+}
+
+/* =========================================================
+ * 診療科サジェスト（部分一致・キーボード対応）
+ * ========================================================= */
+let suggestSeq = 0;
+function attachSuggest(input, { onPick } = {}) {
+  const list = el('ul', { class: 'suggest', role: 'listbox', id: `suggest-${++suggestSeq}`, hidden: true });
+  input.parentElement.append(list);
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-expanded', 'false');
+  input.setAttribute('aria-controls', list.id);
+  let items = [];
+  let active = -1;
+
+  const close = () => {
+    list.hidden = true; active = -1;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+  };
+  const highlight = () => {
+    [...list.children].forEach((li, i) => li.setAttribute('aria-selected', i === active ? 'true' : 'false'));
+    if (active >= 0) {
+      input.setAttribute('aria-activedescendant', list.children[active].id);
+      list.children[active].scrollIntoView({ block: 'nearest' });
+    } else input.removeAttribute('aria-activedescendant');
+  };
+  const pick = (value) => {
+    input.value = value;
+    close();
+    onPick?.(value);
+  };
+  const open = () => {
+    const q = normalize(input.value);
+    items = Query.depts(state.records).filter((d) => normalize(d).includes(q) && normalize(d) !== q).slice(0, 10);
+    if (!items.length) { close(); return; }
+    active = -1;
+    list.replaceChildren(...items.map((d, i) => el('li', {
+      role: 'option', id: `${list.id}-${i}`, text: d, 'aria-selected': 'false',
+      onmousedown: (e) => { e.preventDefault(); pick(d); },
+    })));
+    list.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+  };
+
+  input.addEventListener('input', open);
+  input.addEventListener('focus', open);
+  input.addEventListener('blur', () => setTimeout(close, 100));
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (list.hidden) open();
+      if (items.length) { active = (active + 1) % items.length; highlight(); }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (items.length) { active = active <= 0 ? items.length - 1 : active - 1; highlight(); }
+    } else if (e.key === 'Enter' && !list.hidden && active >= 0) {
+      e.preventDefault();
+      pick(items[active]);
+    } else if (e.key === 'Escape' && !list.hidden) {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    }
+  });
+  return { close };
+}
+
+/* =========================================================
+ * モーダル（追加・編集・削除）
+ * ========================================================= */
+const Modal = {
+  dialog: $('recordDialog'),
+  form: $('recordForm'),
+  editingId: null,
+  opener: null,
+
+  open({ record = null, kind = 'schedule', day = state.day } = {}) {
+    this.opener = document.activeElement;
+    this.editingId = record ? record.id : null;
+    const r = record || { kind, day, dept: state.dept.trim(), title: '', time: '', place: '', memo: '' };
+    $('dlgTitle').textContent = record ? '記録を編集' : '記録を追加';
+    $('fKind').value = r.kind;
+    $('fKind').disabled = !!record;
+    $('fDay').value = r.day;
+    $('fDept').value = r.dept;
+    $('fTitle').value = r.title;
+    $('fTime').value = r.time;
+    $('fPlace').value = r.place;
+    $('fMemo').value = r.memo;
+    $('fEndDay').value = '';
+    $('fSkipWeekend').checked = true;
+    $('dlgDelete').hidden = !record;
+    [$('fTitle'), $('fDept'), $('fEndDay')].forEach((i) => i.setCustomValidity(''));
+    this.applyKind();
+    this.updateCounter();
+    this.dialog.showModal();
+    (record ? $('fTitle') : $('fKind')).focus();
+  },
+
+  close() {
+    this.dialog.close();
+  },
+
+  applyKind() {
+    const kind = $('fKind').value;
+    const conf = KINDS[kind];
+    $('fDayLabel').textContent = conf.dayLabel;
+    $('fTitleLabel').textContent = conf.titleLabel;
+    const isNew = !this.editingId;
+    document.querySelectorAll('.schedule-only').forEach((n) => {
+      n.hidden = kind !== 'schedule' || (n.classList.contains('new-only') && !isNew);
+    });
+  },
+
+  updateCounter() {
+    $('memoCount').textContent = `${$('fMemo').value.length} / ${LIMITS.memo}`;
+  },
+
+  readForm() {
+    const kind = this.editingId ? state.records.find((r) => r.id === this.editingId).kind : $('fKind').value;
+    const isSchedule = kind === 'schedule';
+    return {
+      kind,
+      day: $('fDay').value,
+      dept: $('fDept').value.trim().slice(0, LIMITS.dept),
+      title: $('fTitle').value.trim().slice(0, LIMITS.title),
+      time: isSchedule ? $('fTime').value : '',
+      place: isSchedule ? $('fPlace').value.trim().slice(0, LIMITS.place) : '',
+      memo: $('fMemo').value.slice(0, LIMITS.memo),
+    };
+  },
+
+  validate(data) {
+    $('fTitle').setCustomValidity(data.title ? '' : `${KINDS[data.kind].titleLabel}を入力してください。`);
+    $('fDept').setCustomValidity(data.dept ? '' : '診療科を入力してください。');
+    const end = $('fEndDay');
+    end.setCustomValidity('');
+    if (!this.editingId && data.kind === 'schedule' && end.value) {
+      if (end.value < data.day) end.setCustomValidity('終了日は実習日以降の日付にしてください。');
+      else if (DateUtil.diffDays(data.day, end.value) > MAX_PERIOD_DAYS) end.setCustomValidity(`期間は最大${MAX_PERIOD_DAYS}日までです。`);
+    }
+    return this.form.reportValidity();
+  },
+
+  save() {
+    const data = this.readForm();
+    if (!this.validate(data)) return;
+    let next;
+    if (this.editingId) {
+      // 既存IDと完了状態・種類を維持して更新
+      next = state.records.map((r) => (r.id === this.editingId ? { ...r, ...data, kind: r.kind, id: r.id, done: r.done } : r));
+    } else {
+      const days = [data.day];
+      const endDay = $('fEndDay').value;
+      if (data.kind === 'schedule' && endDay && endDay > data.day) {
+        const skip = $('fSkipWeekend').checked;
+        for (let d = DateUtil.addDays(data.day, 1); d <= endDay; d = DateUtil.addDays(d, 1)) {
+          const w = DateUtil.dow(d);
+          if (skip && (w === 0 || w === 6)) continue;
+          days.push(d);
+        }
+      }
+      const created = days.map((day) => ({ id: newId(), ...data, day, done: false }));
+      next = [...state.records, ...created];
+    }
+    const msg = !this.editingId && next.length - state.records.length > 1
+      ? `${MSG.saved}（${next.length - state.records.length}件）`
+      : MSG.saved;
+    if (commit(next, msg)) {
+      if (!this.editingId) setDay(data.day);
+      this.close();
+    }
+  },
+
+  remove() {
+    const target = state.records.find((r) => r.id === this.editingId);
+    if (!target) return;
+    if (!window.confirm(`「${target.title}」を削除しますか？\nこの操作は元に戻せません。`)) return;
+    if (commit(state.records.filter((r) => r.id !== target.id), MSG.deleted)) this.close();
+  },
+};
+
+/* =========================================================
+ * イベント登録・初期化
+ * ========================================================= */
+function bindEvents() {
+  $('filterDay').addEventListener('change', (e) => {
+    if (DateUtil.isValid(e.target.value)) setDay(e.target.value);
+  });
+  $('filterDept').addEventListener('input', (e) => { state.dept = e.target.value; renderAll(); });
+  attachSuggest($('filterDept'), { onPick: (v) => { state.dept = v; renderAll(); } });
+  attachSuggest($('fDept'));
+
+  $('todayBtn').addEventListener('click', () => {
+    state.today = DateUtil.today();
+    setDay(state.today);
+  });
+  $('prevDay').addEventListener('click', () => setDay(DateUtil.addDays(state.day, -1)));
+  $('nextDay').addEventListener('click', () => setDay(DateUtil.addDays(state.day, 1)));
+  $('calPrev').addEventListener('click', () => shiftMonth(-1));
+  $('calNext').addEventListener('click', () => shiftMonth(1));
+  $('calThisMonth').addEventListener('click', () => { state.calMonth = state.today.slice(0, 7); renderCalendar(); });
+
+  $('addRecordBtn').addEventListener('click', () => Modal.open({ kind: 'schedule' }));
+  $('addScheduleBtn').addEventListener('click', () => Modal.open({ kind: 'schedule' }));
+  $('addTaskBtn').addEventListener('click', () => Modal.open({ kind: 'task' }));
+  $('addNoteBtn').addEventListener('click', () => Modal.open({ kind: 'note' }));
+
+  // モバイル版
+  document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.go)));
+  $('fab').addEventListener('click', () => Modal.open({ kind: TAB_KIND[state.tab] }));
+  attachSwipe($('calBody'), (dir) => shiftMonth(dir));
+  window.addEventListener('hashchange', () => setTab(location.hash.slice(1), { scroll: false }));
+
+  $('fKind').addEventListener('change', () => Modal.applyKind());
+  $('fMemo').addEventListener('input', () => Modal.updateCounter());
+  ['fTitle', 'fDept', 'fEndDay'].forEach((id) => $(id).addEventListener('input', (e) => e.target.setCustomValidity('')));
+  Modal.form.addEventListener('submit', (e) => { e.preventDefault(); Modal.save(); });
+  $('dlgClose').addEventListener('click', () => Modal.close());
+  $('dlgCancel').addEventListener('click', () => Modal.close());
+  $('dlgDelete').addEventListener('click', () => Modal.remove());
+  Modal.dialog.addEventListener('close', () => { Modal.opener?.focus?.(); });
+  // 背景クリックで閉じる
+  Modal.dialog.addEventListener('click', (e) => { if (e.target === Modal.dialog) Modal.close(); });
+
+  // 日付をまたいだら「今日」を更新
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && DateUtil.today() !== state.today) {
+      state.today = DateUtil.today();
+      renderAll();
+    }
+  });
+}
+
+function init() {
+  state.today = DateUtil.today();
+  state.day = state.today;
+  state.calMonth = state.today.slice(0, 7);
+  const { records, ok } = Store.load();
+  state.records = records;
+  bindEvents();
+  setTab(location.hash.slice(1), { scroll: false });
+  renderAll();
+  if (!ok) setStatus(MSG.loadFailed, 'warn');
+  registerServiceWorker();
+}
+
+/* ホーム画面に追加したときのオフライン対応（https または localhost のときのみ） */
+function registerServiceWorker() {
+  const secure = location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname);
+  if (!('serviceWorker' in navigator) || !secure) return;
+  navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Service Worker を登録できませんでした', err));
+}
+
+init();
+</script>
+</body>
+</html>
